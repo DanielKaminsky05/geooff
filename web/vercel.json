@@ -3,5 +3,11 @@
   "rewrites": [
     { "source": "/s/:payload", "destination": "/api/share?p=:payload" },
     { "source": "/(.*)", "destination": "/index.html" }
+  ],
+  "headers": [
+    {
+      "source": "/(room|game|s)/(.*)",
+      "headers": [{ "key": "X-Robots-Tag", "value": "noindex" }]
+    }
   ]
 }
