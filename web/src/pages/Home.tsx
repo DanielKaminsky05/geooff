@@ -1,10 +1,14 @@
-import { useEffect, useRef, useState } from "react";
+import { lazy, Suspense, useEffect, useRef, useState } from "react";
 import { useNavigate } from "react-router-dom";
 import { useSocket } from "../lib/socket";
 import { useSession, defaultName } from "../lib/session";
-import OutlineMap from "../components/OutlineMap";
 import GlitchWordmark from "../components/GlitchWordmark";
 import type { PlayerSlot } from "../lib/protocol";
+
+// The atlas backdrop needs the world map paths (the ~450kB gzip map-data
+// chunk). Loading it lazily lets the masthead and controls paint first instead
+// of waiting on a purely decorative layer; the paper wash shows meanwhile.
+const OutlineMap = lazy(() => import("../components/OutlineMap"));
 
 /** Give up on "Starting…" if the server hasn't answered create_room by then. */
 const CREATE_TIMEOUT_MS = 10_000;
@@ -118,7 +122,9 @@ export default function Home() {
           willChange: "transform",
         }}
       >
-        <OutlineMap />
+        <Suspense fallback={null}>
+          <OutlineMap />
+        </Suspense>
       </div>
 
       {/* Masthead: the red GEOFIGHT wordmark standing directly on the atlas,
