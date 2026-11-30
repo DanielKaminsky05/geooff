@@ -232,4 +232,23 @@ describe("hydrateAuthoredSets", () => {
   it("is a no-op with a null repo", async () => {
     expect(await hydrateAuthoredSets(null)).toBe(0);
   });
+
+  it("reconciles removals on a re-hydrate: a day deleted from the DB leaves the overlay", async () => {
+    const repo = makeFakeAuthoredSetsRepo();
+    await repo.upsert({ dailyDate: DATE, destination: DEST, routes: ROUTES, promptIds: FIVE });
+    await hydrateAuthoredSets(repo);
+
+    const app = express();
+    app.use(express.json());
+    registerDailyRoutes(app, { today: () => DATE });
+
+    // Authored day is served...
+    expect((await request(app).get("/daily")).body.destination.name).toBe(DEST.name);
+
+    // ...until it's unpublished elsewhere and the next refresh reconciles it out.
+    await repo.delete(DATE);
+    const n = await hydrateAuthoredSets(repo);
+    expect(n).toBe(0);
+    expect((await request(app).get("/daily")).body.destination.name).not.toBe(DEST.name);
+  });
 });

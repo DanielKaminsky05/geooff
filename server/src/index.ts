@@ -199,6 +199,22 @@ export function createServer(options: CreateServerOptions = {}): GeofightServer 
     .then((n) => console.log(`[daily/admin] hydrated ${n} authored set(s).`))
     .catch((err) => console.warn("[daily/admin] hydrate failed.", err));
 
+  // The builder writes to `daily_sets` from a (local) admin instance, so a
+  // production server booted earlier wouldn't otherwise see a day authored after
+  // boot. Re-hydrate the overlay on an interval instead — a day authored or
+  // unpublished elsewhere lands within AUTHORED_REFRESH_MS, with NO restart (the
+  // single always-on machine holds every room + live socket in memory, so a
+  // reboot would drop in-progress games). `.unref()` keeps it from pinning the
+  // event loop open at shutdown.
+  const AUTHORED_REFRESH_MS = 2 * 60_000;
+  if (authoredRepo) {
+    setInterval(() => {
+      void hydrateAuthoredSets(authoredRepo).catch((err) =>
+        console.warn("[daily/admin] periodic re-hydrate failed.", err),
+      );
+    }, AUTHORED_REFRESH_MS).unref();
+  }
+
   // The Trek Builder admin WRITE surface, by contrast, is LOCAL-ONLY: it mounts
   // only when BOTH hold — DAILY_ADMIN_TOKEN is set AND we're not in production —
   // so even if the token ever leaked into a prod environment, the

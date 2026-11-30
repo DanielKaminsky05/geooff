@@ -42,10 +42,20 @@ function usageMap(sets: AuthoredDailySet[]): Map<string, string[]> {
   return usage;
 }
 
-/** Load every persisted authored set into the overlay (best-effort, at boot). */
+/**
+ * Load every persisted authored set into the overlay. Safe to call repeatedly
+ * (boot + a periodic refresh): it re-applies the DB's current rows AND reconciles
+ * removals — an overlay date no longer backed by the DB was unpublished (here or
+ * on another instance), so it's dropped and `getDailySet` reverts to the
+ * generator. No restart needed for a newly-authored or unpublished day to land.
+ */
 export async function hydrateAuthoredSets(repo: AuthoredSetsRepo | null): Promise<number> {
   if (!repo) return 0;
   const sets = await repo.list();
+  // Every date the DB currently backs — including rows that fail to compile, so a
+  // transiently un-compilable row keeps its last-good overlay entry rather than
+  // being reconciled away to the generator.
+  const live = new Set(sets.map((s) => s.dailyDate));
   let loaded = 0;
   for (const authored of sets) {
     const compiled = compileAuthoredSet(authored);
@@ -55,6 +65,9 @@ export async function hydrateAuthoredSets(repo: AuthoredSetsRepo | null): Promis
     } else {
       console.warn(`[daily/admin] skipping un-compilable set ${authored.dailyDate}: ${compiled.error}`);
     }
+  }
+  for (const date of authoredDates()) {
+    if (!live.has(date)) unsetAuthoredSet(date);
   }
   return loaded;
 }
