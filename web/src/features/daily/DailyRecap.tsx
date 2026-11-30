@@ -119,15 +119,8 @@ export default function DailyRecap({ result, percentile, progress = 0, answers, 
     const url =
       typeof window !== "undefined" ? dailyShareUrl(result, window.location.origin, category) : "";
 
-    // Prefer the native share sheet (mobile) so the link travels with the grid.
-    if (url && typeof navigator !== "undefined" && typeof navigator.share === "function") {
-      try {
-        await navigator.share({ title: "GEOFIGHT Daily", text, url });
-        return;
-      } catch {
-        // cancelled or unsupported mid-flight — fall back to clipboard below
-      }
-    }
+    // Always copy the grid + link to the clipboard (no native share sheet — it
+    // opens the OS share dialog on desktop, which isn't what people want here).
     const ok = await copyText(url ? `${text}\n${url}` : text);
     if (ok) setCopyNonce((n) => n + 1);
   }
