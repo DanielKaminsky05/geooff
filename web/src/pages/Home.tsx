@@ -8,7 +8,11 @@ import type { PlayerSlot } from "../lib/protocol";
 // The atlas backdrop needs the world map paths (the ~450kB gzip map-data
 // chunk). Loading it lazily lets the masthead and controls paint first instead
 // of waiting on a purely decorative layer; the paper wash shows meanwhile.
-const OutlineMap = lazy(() => import("../components/OutlineMap"));
+// If the chunk can't load (offline, or a stale tab after a deploy), render
+// nothing rather than letting the rejection blank the whole page.
+const OutlineMap = lazy(() =>
+  import("../components/OutlineMap").catch(() => ({ default: () => null })),
+);
 
 /** Give up on "Starting…" if the server hasn't answered create_room by then. */
 const CREATE_TIMEOUT_MS = 10_000;
