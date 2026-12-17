@@ -235,4 +235,6 @@ requirements for the newer modes.
 
 ## License
 
-Released under the [MIT License](LICENSE).
+**Proprietary — all rights reserved.** This repository is source‑available for
+viewing only. You may not use, copy, modify, or distribute it without prior
+written permission. See [LICENSE](LICENSE).
