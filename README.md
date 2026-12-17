@@ -4,6 +4,8 @@
 
 ### Geography against friends — a daily trek and real‑time map races
 
+**[▶ Play it at geofight.io](https://www.geofight.io/)**
+
 <img src="web/shots/home.png" alt="GEOFIGHT home screen — the red wordmark on a vintage atlas with Daily Trek, Start a lobby and Play solo" width="760" />
 
 </div>
@@ -131,6 +133,47 @@ different backend. The same server also serves the Daily Trek's REST endpoints.
 
 ---
 
+## Configuration
+
+Both pieces ship a `.env.example` — copy it to `.env` (both are gitignored) and
+fill in what you need. Everything has a sensible default, so the app runs with
+no configuration at all.
+
+**Web** (`web/.env`)
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `VITE_WS_URL` | `http://localhost:3001` | Where the client reaches the game server (Socket.IO **and** the Daily Trek REST routes). Use `wss://…` in production. |
+
+**Server** (`server/.env`)
+
+| Variable | Default | Purpose |
+| --- | --- | --- |
+| `PORT` | `3001` | HTTP + WebSocket port. |
+| `SUPABASE_URL` | — | Phase 2 daily leaderboard. Leave blank to run offline with a synthetic percentile. |
+| `SUPABASE_SERVICE_KEY` | — | Supabase service‑role key — **server‑only**, bypasses RLS. Never expose it to the client. |
+| `DAILY_ADMIN_TOKEN` | — | When set, mounts the `/daily/admin/*` Trek Builder routes, gated behind an `x-admin-token` header. Leave blank in production so no admin surface exists. |
+
+---
+
+## Testing
+
+Both sides run on [Vitest](https://vitest.dev/):
+
+- **Server** — `npm test` covers the pure matching/scoring logic: answer
+  normalization, alias resolution, timer clamping and winner determination.
+- **Web** — `npm test` for component/unit tests; `npm run test:integration`
+  spins up the real game server in‑process and drives a full match over it.
+- **Shared‑protocol invariant** — `shared/protocol.ts` and `shared/geo.ts` are
+  mirrored byte‑for‑byte into both the server and the web client, and
+  [CI](.github/workflows/ci.yml) fails on any drift. If you touch the protocol,
+  update all three copies.
+
+CI runs the mirror check plus typecheck, lint, tests and a build for both
+packages on every push.
+
+---
+
 ## Scripts
 
 **Server** (`cd server`)
@@ -187,3 +230,9 @@ Design notes and per‑mode specs live in [`docs/`](docs/) — start with
 [`docs/plan-and-requirements.md`](docs/plan-and-requirements.md) for the
 architecture and the core game loop, then the mode expansion and Daily Dive
 requirements for the newer modes.
+
+---
+
+## License
+
+Released under the [MIT License](LICENSE).
